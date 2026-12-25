@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planner Brena 2027 — Concursos & Cursos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="locked">
+  <!-- Tela de Login (bloqueia o app até autenticar) -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="brand" style="justify-content:center; margin-bottom: 18px;">
+        <span class="brand-badge"><i data-lucide="lock"></i></span>
+        <div>
+          <strong>Planner Brena 2027</strong>
+          <small>Acesso Privado</small>
+        </div>
+      </div>
+      <form id="loginForm" class="form-stack">
+        <input type="email" id="loginEmail" placeholder="Seu e-mail" required />
+        <input type="password" id="loginPassword" placeholder="Sua senha" required />
+        <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Entrar</button>
+      </form>
+      <p id="loginError" class="muted center mt-12" style="color: var(--high);"></p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Menu Lateral -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-badge"><i data-lucide="flame"></i></span>
+          <div>
+            <strong>Planner Brena 2027</strong>
+            <small>Concursos & Cursos</small>
+          </div>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" type="button" aria-label="Fechar menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item active" data-tab="hoje" type="button">
+          <i data-lucide="check-square"></i>
+          <span>Hoje / Checklist</span>
+        </button>
+        <button class="nav-item" data-tab="calendario" type="button">
+          <i data-lucide="calendar-days"></i>
+          <span>Calendário & Hábitos</span>
+        </button>
+        <button class="nav-item" data-tab="dashboard" type="button">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Dash Concursos</span>
+        </button>
+        <button class="nav-item" data-tab="edital" type="button">
+          <i data-lucide="list-checks"></i>
+          <span>Concursos & Edital</span>
+        </button>
+        <button class="nav-item" data-tab="kanban" type="button">
+          <i data-lucide="kanban"></i>
+          <span>Kanban</span>
+        </button>
+        <button class="nav-item" data-tab="revisoes" type="button">
+          <i data-lucide="rotate-ccw"></i>
+          <span>Revisões & Questões</span>
+        </button>
+        <button class="nav-item" data-tab="foco" type="button">
+          <i data-lucide="timer"></i>
+          <span>Foco & Cronograma</span>
+        </button>
+        <button class="nav-item" data-tab="cursos" type="button">
+          <i data-lucide="graduation-cap"></i>
+          <span>Meus Cursos</span>
+        </button>
+        <button class="nav-item" data-tab="anotacoes" type="button">
+          <i data-lucide="notebook-pen"></i>
+          <span>Anotações</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span id="saveStatus">Salvo localmente</span>
+      </div>
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Conteúdo Principal -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" type="button" aria-label="Abrir menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <h1 id="pageTitle">Hoje / Checklist</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="syncBtn" type="button" title="Sincronizar dados">
+            <i data-lucide="refresh-cw"></i>
+            <span class="hide-sm">Sincronizar</span>
+          </button>
+          <button class="btn btn-secondary" id="logoutBtn" type="button" title="Sair da conta">
+            <i data-lucide="log-out"></i>
+            <span class="hide-sm">Sair</span>
+          </button>
+          <button class="icon-btn" id="themeToggleBtn" type="button" title="Alternar modo claro/noturno" aria-label="Alternar tema">
+            <i data-lucide="moon" id="themeIcon"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ABA 1: HOJE / CHECKLIST -->
+        <section class="tab-panel active" id="tab-hoje">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Metas e Tarefas do Dia</h2>
+                  <p class="muted">Organize o que você precisa cumprir hoje e acompanhe seu progresso.</p>
+                </div>
+                <span class="badge" id="todayProgressBadge">0%</span>
+              </div>
+
+              <div class="progress-track">
+                <div class="progress-fill" id="todayProgressBar" style="width: 0%"></div>
+              </div>
+
+              <form id="taskForm" class="task-form">
+                <input type="text" id="taskInput" placeholder="Ex: Resolver 30 questões de Português" required />
+                <select id="taskPriority" aria-label="Prioridade">
+                  <option value="alta">Alta</option>
+                  <option value="media" selected>Média</option>
+                  <option value="baixa">Baixa</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Adicionar</button>
+              </form>
+
+              <div class="filter-bar">
+                <button class="chip active" data-filter="todas" type="button">Todas</button>
+                <button class="chip" data-filter="pendentes" type="button">Pendentes</button>
+                <button class="chip" data-filter="concluidas" type="button">Concluídas</button>
+              </div>
+
+              <ul class="task-list" id="taskList"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Meta Principal de Hoje</h2>
+                  <p class="muted">Qual é a entrega mais importante do seu dia?</p>
+                </div>
+              </div>
+              <textarea id="dailyGoalInput" rows="4" placeholder="Escreva aqui o foco principal de hoje (ex: fechar edital de Direito Constitucional ou concluir módulo 2)..."></textarea>
+
+              <div class="card-divider"></div>
+
+              <h3>Resumo Rápido do Dia</h3>
+              <div class="mini-stats">
+                <div class="mini-stat">
+                  <span class="muted">Tarefas feitas</span>
+                  <strong id="summaryDoneCount">0/0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="muted">Prioridade alta</span>
+                  <strong id="summaryHighCount">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 2: CALENDÁRIO & HÁBITOS -->
+        <section class="tab-panel" id="tab-calendario">
+          <div class="grid-2 mb-20">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 id="calMonthTitle">Calendário</h2>
+                  <p class="muted">Clique em um dia para gerenciar eventos e metas da data.</p>
+                </div>
+                <div class="move-btns">
+                  <button class="btn btn-secondary btn-xs" id="prevMonthBtn" type="button"><</button>
+                  <button class="btn btn-secondary btn-xs" id="todayMonthBtn" type="button">Hoje</button>
+                  <button class="btn btn-secondary btn-xs" id="nextMonthBtn" type="button">></button>
+                </div>
+              </div>
+              <div class="cal-weekdays">
+                <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
+              </div>
+              <div class="cal-days" id="calDaysGrid"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 id="selectedDayTitle">Eventos do Dia</h2>
+                  <p class="muted">Provas, simulados, entregas ou lembretes.</p>
+                </div>
+              </div>
+              <form id="calEventForm" class="task-form">
+                <input type="text" id="calEventTitle" placeholder="Novo evento ou compromisso..." required />
+                <button type="submit" class="btn btn-primary">Adicionar</button>
+              </form>
+              <ul class="cal-event-list" id="calEventList"></ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Habit Tracker Semanal</h2>
+                <p class="muted">Marque seus hábitos diários de estudo e autocuidado.</p>
+              </div>
+              <form id="habitForm" class="habit-form">
+                <input type="text" id="habitInput" placeholder="Novo hábito (ex: Ler lei seca 30min)" required />
+                <button type="submit" class="btn btn-primary">+ Hábito</button>
+              </form>
+            </div>
+            <div class="habit-table-wrap" id="habitList"></div>
+          </div>
+        </section>
+
+        <!-- ABA 3: DASH CONCURSOS -->
+        <section class="tab-panel" id="tab-dashboard">
+          <div class="kpi-grid mb-20">
+            <div class="card kpi-card">
+              <span class="muted">Questões Resolvidas</span>
+              <strong id="kpiQuestionsTotal">0</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="muted">% de Acerto Geral</span>
+              <strong id="kpiAccuracy">0%</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="muted">Horas Líquidas Estudadas</span>
+              <strong id="kpiHours">0.0h</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="muted">% do Edital Concluído</span>
+              <strong id="kpiEdital">0%</strong>
+            </div>
+          </div>
+
+          <div class="card mb-20">
+            <div class="card-header">
+              <div>
+                <h2>Heatmap de Constância de Estudos (Últimas 12 Semanas)</h2>
+                <p class="muted">Baseado em sessões de foco, questões registradas e revisões concluídas.</p>
+              </div>
+              <div class="heatmap-legend">
+                <span class="muted">Menos</span>
+                <span class="hm-box lv-0"></span>
+                <span class="hm-box lv-1"></span>
+                <span class="hm-box lv-2"></span>
+                <span class="hm-box lv-3"></span>
+                <span class="hm-box lv-4"></span>
+                <span class="muted">Mais</span>
+              </div>
+            </div>
+            <div class="heatmap-wrap" id="studyHeatmap"></div>
+          </div>
+
+          <div class="grid-2 mb-20">
+            <div class="card">
+              <div class="card-header">
+                <h2>Desempenho por Disciplina (% Acerto)</h2>
+              </div>
+              <div class="chart-box">
+                <canvas id="subjectAccuracyChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Evolução em Simulados (%)</h2>
+              </div>
+              <div class="chart-box">
+                <canvas id="simuladosChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h2>Registrar Simulado</h2>
+              </div>
+              <form id="simuladoForm" class="sim-form mb-12">
+                <input type="text" id="simNameInput" placeholder="Nome do simulado (ex: Simulado 01)" required />
+                <input type="number" id="simCorrectInput" placeholder="Acertos" min="0" required />
+                <input type="number" id="simTotalInput" placeholder="Total" min="1" required />
+                <button type="submit" class="btn btn-primary">Salvar</button>
+              </form>
+              <ul class="sim-list" id="simuladoList"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Pontos Fracos (Menor % de Acerto)</h2>
+              </div>
+              <ul class="weakness-list" id="weaknessList"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 4: CONCURSOS & EDITAL -->
+        <section class="tab-panel" id="tab-edital">
+          <div class="card mb-20">
+            <div class="card-header">
+              <div>
+                <h2>Gerenciador de Concursos & Edital Verticalizado</h2>
+                <p class="muted">Cadastre concursos, adicione matérias e tópicos e acompanhe Teoria, PDF, Questões e Revisão.</p>
+              </div>
+              <span class="badge" id="activeExamProgressBadge">0% concluído</span>
+            </div>
+
+            <div class="exam-toolbar mb-16">
+              <select id="examSelect" aria-label="Selecionar concurso"></select>
+              <form id="newExamForm" class="inline-form">
+                <input type="text" id="newExamInput" placeholder="Novo concurso (ex: TRT / Polícia / Banco)" required />
+                <button type="submit" class="btn btn-primary">+ Concurso</button>
+              </form>
+              <button type="button" class="btn btn-secondary" id="deleteExamBtn">Excluir Concurso</button>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="examProgressBar" style="width: 0%"></div>
+            </div>
+
+            <form id="topicForm" class="form-row-2">
+              <input type="text" id="topicSubjectInput" placeholder="Matéria (ex: Direito Administrativo)" required />
+              <div class="inline-form">
+                <input type="text" id="topicTitleInput" placeholder="Tópico do edital (ex: Atos Administrativos)" required />
+                <button type="submit" class="btn btn-primary">Adicionar</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="edital-list" id="editalTopicsContainer"></div>
+        </section>
+
+        <!-- ABA 5: KANBAN -->
+        <section class="tab-panel" id="tab-kanban">
+          <div class="card mb-20">
+            <form id="kanbanForm" class="kanban-form">
+              <input type="text" id="kanbanTitleInput" placeholder="Título do card (ex: Resumo de Crase)" required />
+              <input type="text" id="kanbanTagInput" placeholder="Categoria / Matéria (ex: Português)" />
+              <select id="kanbanPriorityInput" aria-label="Prioridade do card">
+                <option value="alta">Alta</option>
+                <option value="media" selected>Média</option>
+                <option value="baixa">Baixa</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Criar Card</button>
+            </form>
+          </div>
+
+          <div class="kanban-board">
+            <div class="kanban-col" data-status="todo">
+              <div class="kanban-col-header">
+                <h3>A FAZER</h3>
+                <span class="badge" id="count-todo">0</span>
+              </div>
+              <div class="kanban-dropzone" id="col-todo" data-status="todo"></div>
+            </div>
+
+            <div class="kanban-col" data-status="doing">
+              <div class="kanban-col-header">
+                <h3>EM ANDAMENTO</h3>
+                <span class="badge" id="count-doing">0</span>
+              </div>
+              <div class="kanban-dropzone" id="col-doing" data-status="doing"></div>
+            </div>
+
+            <div class="kanban-col" data-status="done">
+              <div class="kanban-col-header">
+                <h3>CONCLUÍDO</h3>
+                <span class="badge" id="count-done">0</span>
+              </div>
+              <div class="kanban-dropzone" id="col-done" data-status="done"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 6: REVISÕES & QUESTÕES -->
+        <section class="tab-panel" id="tab-revisoes">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Revisões Espaçadas</h2>
+                  <p class="muted">Agende revisões (24h, 7d, 15d, 30d) para fixar o conteúdo.</p>
+                </div>
+              </div>
+
+              <form id="reviewForm" class="form-stack mb-16">
+                <input type="text" id="reviewTopicInput" placeholder="Assunto / Tópico revisado" required />
+                <div class="form-row-2">
+                  <input type="text" id="reviewSubjectInput" placeholder="Matéria" required />
+                  <select id="reviewIntervalSelect" aria-label="Intervalo de revisão">
+                    <option value="1">+1 dia (24h)</option>
+                    <option value="7" selected>+7 dias</option>
+                    <option value="15">+15 dias</option>
+                    <option value="30">+30 dias</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Agendar Revisão</button>
+              </form>
+
+              <ul class="review-list" id="reviewList"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Banco de Questões</h2>
+                  <p class="muted">Registre acertos e total por matéria para alimentar o dashboard.</p>
+                </div>
+                <span class="badge" id="questionsSummaryBadge">0/0 (0%)</span>
+              </div>
+
+              <form id="questionForm" class="form-stack mb-16">
+                <input type="text" id="qSubjectInput" placeholder="Matéria (ex: Raciocínio Lógico)" required />
+                <div class="form-row-2">
+                  <input type="number" id="qCorrectInput" placeholder="Acertos" min="0" required />
+                  <input type="number" id="qTotalInput" placeholder="Total de questões" min="1" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Registrar Desempenho</button>
+              </form>
+
+              <ul class="question-list" id="questionList"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 7: FOCO & CRONOGRAMA -->
+        <section class="tab-panel" id="tab-foco">
+          <div class="grid-2 mb-20">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Cronômetro & Pomodoro</h2>
+                  <p class="muted">Ao concluir ou salvar uma sessão, o tempo entra no seu histórico.</p>
+                </div>
+                <div class="mode-switch">
+                  <button class="chip active" id="modeStopwatchBtn" type="button">Cronômetro</button>
+                  <button class="chip" id="modePomodoroBtn" type="button">Pomodoro</button>
+                </div>
+              </div>
+
+              <div class="form-row-2 mb-12">
+                <input type="text" id="focusSubjectInput" placeholder="Matéria ou atividade (ex: Direito Penal)" />
+                <span class="badge" id="pomoPhaseBadge">Foco</span>
+              </div>
+
+              <div class="timer-display" id="timerDisplay">00:00:00</div>
+
+              <div class="pomodoro-config" id="pomodoroConfig">
+                <label>
+                  Foco (min)
+                  <input type="number" id="pomoFocusMin" value="25" min="1" max="120" />
+                </label>
+                <label>
+                  Pausa (min)
+                  <input type="number" id="pomoBreakMin" value="5" min="1" max="60" />
+                </label>
+              </div>
+
+              <div class="timer-controls">
+                <button class="btn btn-primary" id="startTimerBtn" type="button">Iniciar</button>
+                <button class="btn btn-secondary" id="pauseTimerBtn" type="button">Pausar</button>
+                <button class="btn btn-secondary" id="resetTimerBtn" type="button">Zerar</button>
+                <button class="btn btn-secondary" id="saveSessionBtn" type="button">Salvar Sessão</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Histórico de Sessões</h2>
+                  <p class="muted">Tempo líquido registrado.</p>
+                </div>
+                <span class="badge" id="totalStudyTimeBadge">0m</span>
+              </div>
+              <ul class="session-list" id="sessionList"></ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Cronograma Semanal</h2>
+                <p class="muted">Distribua matérias e blocos de estudo de Segunda a Domingo.</p>
+              </div>
+            </div>
+
+            <form id="scheduleForm" class="schedule-form">
+              <select id="schedDay" aria-label="Dia da semana">
+                <option value="0">Segunda</option>
+                <option value="1">Terça</option>
+                <option value="2">Quarta</option>
+                <option value="3">Quinta</option>
+                <option value="4">Sexta</option>
+                <option value="5">Sábado</option>
+                <option value="6">Domingo</option>
+              </select>
+              <input type="time" id="schedTime" aria-label="Horário" />
+              <input type="text" id="schedSubject" placeholder="Matéria ou bloco de estudo" required />
+              <input type="text" id="schedNote" placeholder="Observação (opcional)" />
+              <button type="submit" class="btn btn-primary">Adicionar</button>
+            </form>
+
+            <div class="schedule-grid" id="scheduleGrid"></div>
+          </div>
+        </section>
+
+        <!-- ABA 8: MEUS CURSOS -->
+        <section class="tab-panel" id="tab-cursos">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Meus Cursos</h2>
+                  <p class="muted">Adicione cursos e acompanhe o progresso de aulas concluídas.</p>
+                </div>
+              </div>
+
+              <form id="courseForm" class="form-stack mb-16">
+                <input type="text" id="courseNameInput" placeholder="Nome do curso (ex: Constitucional Completo)" required />
+                <input type="text" id="coursePlatformInput" placeholder="Plataforma / Professor (opcional)" />
+                <button type="submit" class="btn btn-primary">+ Adicionar Curso</button>
+              </form>
+
+              <div class="courses-list" id="coursesList"></div>
+            </div>
+
+            <div class="card" id="courseDetailCard">
+              <div class="card-header">
+                <div>
+                  <h2 id="activeCourseTitle">Selecione ou crie um curso</h2>
+                  <p class="muted" id="activeCourseSubtitle">Gerencie as aulas e marque o que já assistiu.</p>
+                </div>
+                <span class="badge" id="activeCourseProgressBadge">0%</span>
+              </div>
+
+              <div class="progress-track">
+                <div class="progress-fill" id="activeCourseProgressBar" style="width: 0%"></div>
+              </div>
+
+              <form id="lessonForm" class="task-form">
+                <input type="text" id="lessonTitleInput" placeholder="Nome da aula / módulo" required />
+                <button type="submit" class="btn btn-primary">+ Aula</button>
+              </form>
+
+              <ul class="lesson-list" id="lessonList"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 9: ANOTAÇÕES -->
+        <section class="tab-panel" id="tab-anotacoes">
+          <div class="notes-layout">
+            <div class="card">
+              <div class="card-header">
+                <h2>Caderno de Notas</h2>
+                <button class="btn btn-primary btn-xs" id="newNoteBtn" type="button">+ Nova</button>
+              </div>
+              <input type="text" id="noteSearchInput" placeholder="Buscar por título, tag ou texto..." class="mb-12" />
+              <div class="notes-list" id="notesList"></div>
+            </div>
+
+            <div class="card">
+              <div class="note-meta-bar">
+                <input type="text" id="noteTitleInput" placeholder="Título da anotação..." class="note-title-input" />
+                <input type="text" id="noteTagInput" placeholder="Tag (ex: Resumo, Lei Seca)" />
+                <button class="btn btn-secondary" id="deleteNoteBtn" type="button">Excluir</button>
+              </div>
+
+              <div class="block-toolbar" aria-label="Inserir bloco">
+                <button type="button" class="chip" data-insert="# ">H1</button>
+                <button type="button" class="chip" data-insert="## ">H2</button>
+                <button type="button" class="chip" data-insert="- ">Lista</button>
+                <button type="button" class="chip" data-insert="[ ] ">Checklist</button>
+                <button type="button" class="chip" data-insert="> ">Citação</button>
+                <button type="button" class="chip" data-insert="---">Divisor</button>
+              </div>
+
+              <textarea id="noteContentInput" rows="12" placeholder="Escreva suas anotações, resumos, mapas mentais em texto ou checklists..."></textarea>
+
+              <div class="card-divider"></div>
+              <h3 class="mb-12">Pré-visualização</h3>
+              <div class="note-preview" id="notePreview"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
