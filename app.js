@@ -9,7 +9,6 @@ const DAYS_OF_WEEK = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado
 const SHORT_DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 const defaultState = {
-  theme: "dark",
   activeTab: "hoje",
   dailyGoal: "",
   taskFilter: "todas",
@@ -67,7 +66,6 @@ function loadState() {
     return {
       ...base,
       ...parsed,
-      theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "dark",
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       kanban: Array.isArray(parsed.kanban) ? parsed.kanban : [],
       reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
@@ -136,17 +134,9 @@ function refreshIcons() {
   }
 }
 
-function applyTheme() {
-  const isDark = state.theme === "dark";
-  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-  document.body.classList.toggle("dark-mode", isDark);
-
-  const btn = document.getElementById("themeToggleBtn");
-  if (btn) {
-    btn.innerHTML = `<i data-lucide="${isDark ? "sun" : "moon"}" id="themeIcon"></i>`;
-    refreshIcons();
-  }
-
+function applyDarkOrangeTheme() {
+  document.documentElement.setAttribute("data-theme", "dark");
+  document.body.classList.add("dark-mode");
   if (state.activeTab === "dashboard-concursos") {
     renderDashboardConcursos();
   }
@@ -808,9 +798,8 @@ function renderDashboardConcursos() {
 
   if (!window.Chart) return;
 
-  const isDark = state.theme === "dark";
-  const textColor = isDark ? "#f7f7f7" : "#111111";
-  const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+  const textColor = "#f7f7f7";
+  const gridColor = "rgba(255,255,255,0.08)";
 
   const subjTimeCanvas = document.getElementById("subjectTimeChart");
   if (subjTimeCanvas) {
@@ -1598,7 +1587,10 @@ async function syncWithSupabase() {
 
     if (rows.length > 0 && rows[0].payload) {
       const base = cloneDefaultState();
-      state = { ...base, ...rows[0].payload };
+      state = {
+        ...base,
+        ...rows[0].payload
+      };
       saveState("Sincronizado com Supabase");
       renderAll();
     } else {
@@ -1613,6 +1605,7 @@ async function syncWithSupabase() {
       });
       if (!upsertRes.ok) throw new Error("Erro ao enviar dados");
       saveState("Enviado para o Supabase");
+      applyDarkOrangeTheme();
     }
 
     alert("Sincronização concluída!");
@@ -1623,7 +1616,7 @@ async function syncWithSupabase() {
 }
 
 function renderAll() {
-  applyTheme();
+  applyDarkOrangeTheme();
   switchTab(state.activeTab);
   const goalInp = document.getElementById("dailyGoalInput");
   if (goalInp) goalInp.value = state.dailyGoal || "";
@@ -1649,14 +1642,6 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAll();
   setupKanbanDragDrop();
 
-  // Botão de tema (preto e laranja <-> claro)
-  document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
-    state.theme = state.theme === "dark" ? "light" : "dark";
-    saveState();
-    applyTheme();
-  });
-
-  // Navegação por abas e menu mobile
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.dataset.tab) switchTab(btn.dataset.tab);
@@ -1667,7 +1652,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("closeSidebarBtn")?.addEventListener("click", closeSidebar);
   document.getElementById("overlay")?.addEventListener("click", closeSidebar);
 
-  // Sincronização manual no topo
   document.getElementById("syncBtn")?.addEventListener("click", syncWithSupabase);
 
   document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
